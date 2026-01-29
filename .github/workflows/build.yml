@@ -1,0 +1,41 @@
+name: Build and Commit Dist
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+
+      - name: Install dependencies
+        run: |
+          if [ -f yarn.lock ]; then
+            yarn install
+          else
+            npm install
+          fi
+
+      - name: Run build
+        run: |
+          if npm run | grep -q build_prod; then
+            npm run build_prod
+          else
+            npm run build
+          fi
+
+      - name: Commit dist
+        run: |
+          git config user.name "automation-bot"
+          git config user.email "automation@bot.com"
+          git add dist
+          git commit -m "Add generated build artifacts" || echo "Nothing to commit"
+          git push
