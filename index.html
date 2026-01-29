@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OXPd2 Print Job Service Client</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        button { padding: 10px 20px; margin: 5px; background: #007bff; color: white; border: none; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        #output { background: #f5f5f5; padding: 15px; margin-top: 20px; border-radius: 5px; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>OXPd2 Print Job Service Client</h1>
+        
+        <div>
+            <label>Service Host: 
+                <input type="text" id="serviceHost" value="localhost:8080" placeholder="e.g., localhost:8080">
+            </label>
+        </div>
+        
+        <div>
+            <label>Access Token: 
+                <input type="text" id="accessToken" value="abc123" placeholder="e.g., abc123">
+            </label>
+        </div>
+        
+        <div>
+            <button onclick="getCapabilities()">Get Capabilities</button>
+            <button onclick="getPrintJobAgents()">Get Print Job Agents</button>
+            <button onclick="getPrintJobAgent()">Get Print Job Agent (by ID)</button>
+        </div>
+        
+        <h3>Response Output:</h3>
+        <div id="output">Waiting for API calls...</div>
+    </div>
+
+    <script type="module">
+        import { PrintJobServiceClient } from './src/client.printJob/printJobServiceClient.js';
+        import { ServicesDiscovery, ServiceMetadata, Link } from './src/service.printJob/index.js';
+
+        window.client = null;
+
+        window.initializeClient = function() {
+            const serviceHost = document.getElementById('serviceHost').value;
+            const servicesDiscovery = new ServicesDiscovery({
+                version: "1.0",
+                services: [{
+                    version: "1.0.0",
+                    serviceGun: "com.hp.ext.service.printJob.version.1",
+                    description: "Print Job Service",
+                    links: []
+                }]
+            });
+
+            window.client = new PrintJobServiceClient(`https://${serviceHost}`, servicesDiscovery, fetch);
+            console.log('Client initialized');
+        };
+
+        window.getCapabilities = async function() {
+            const output = document.getElementById('output');
+            try {
+                output.textContent = 'Loading capabilities...';
+                window.initializeClient();
+                const result = await window.client.capabilitiesGetAsync(null);
+                output.textContent = JSON.stringify(result, null, 2);
+            } catch (error) {
+                output.textContent = `Error: ${error.message}`;
+            }
+        };
+
+        window.getPrintJobAgents = async function() {
+            const output = document.getElementById('output');
+            try {
+                output.textContent = 'Loading print job agents...';
+                window.initializeClient();
+                const token = document.getElementById('accessToken').value;
+                const result = await window.client.printJobAgentsGetAsync(token, null);
+                output.textContent = JSON.stringify(result, null, 2);
+            } catch (error) {
+                output.textContent = `Error: ${error.message}`;
+            }
+        };
+
+        window.getPrintJobAgent = async function() {
+            const output = document.getElementById('output');
+            try {
+                output.textContent = 'Loading print job agent...';
+                window.initializeClient();
+                const token = document.getElementById('accessToken').value;
+                const agentId = 'A8476CB0-7E3D-4015-ACFF-FE2548FC5DB0';
+                const result = await window.client.printJobAgentGetAsync(token, agentId, null);
+                output.textContent = JSON.stringify(result, null, 2);
+            } catch (error) {
+                output.textContent = `Error: ${error.message}`;
+            }
+        };
+
+        console.log('Page loaded. Use the buttons to test API calls.');
+    </script>
+</body>
+</html>
